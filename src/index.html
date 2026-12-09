@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShareTxShend</title>
+<style>
+:root{--bg:#eef3f2;--card:#fff;--ink:#12302f;--mute:#5d7776;--line:#d3e0de;--acc:#0b7a75;--acc-ink:#fff;--warn:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1716;--card:#15231f;--ink:#e4f1ef;--mute:#8fa9a6;--line:#244039;--acc:#3cc9bf;--acc-ink:#062321;--warn:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:16px}
+h1{font-size:1.5rem;margin:0}
+h2{font-size:1.05rem;margin:0 0 10px}
+p{margin:0;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
+.qr{width:150px;height:150px;border-radius:10px;background:#fff;padding:4px}
+.url{display:inline-block;margin-top:8px;padding:6px 10px;border-radius:8px;background:var(--bg);font-family:ui-monospace,Consolas,monospace;font-size:.9rem;word-break:break-all}
+.drop{border:2px dashed var(--acc);border-radius:14px;padding:28px 16px;text-align:center;cursor:pointer;transition:background .15s}
+.drop.over{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.drop b{display:block;font-size:1.1rem}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--acc);color:var(--acc-ink);cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.del{color:var(--warn)}
+button:focus-visible,.btn:focus-visible,.drop:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=text]{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{flex:1;min-width:180px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .s,.s{color:var(--mute);font-size:.85rem}
+li.new{animation:flash 2.5s}
+@keyframes flash{from{background:color-mix(in srgb,var(--acc) 25%,transparent)}to{background:transparent}}
+.bar{height:8px;border-radius:6px;background:var(--bg);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
+.job{margin-top:10px;font-size:.9rem}
+.job.fail .bar i{background:var(--warn)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;transition:transform .25s;max-width:90vw;z-index:9}
+#toast.show{transform:translate(-50%,0)}
+.empty{padding:14px 0;color:var(--mute)}
+@media (max-width:520px){.top{grid-template-columns:1fr}.qr{justify-self:center}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="card top">
+    <div>
+      <h1>ShareTxShend</h1>
+      <p>Escanea el código o escribe esta dirección en el navegador del otro dispositivo.</p>
+      <span class="url" id="url">…</span>
+    </div>
+    <img class="qr" src="/qr.svg" alt="Código QR para abrir esta página">
+  </section>
+
+  <section class="card">
+    <h2>Enviar archivos</h2>
+    <div class="drop" id="drop" tabindex="0" role="button">
+      <b>Toca para elegir archivos</b>
+      <span class="s">o arrástralos aquí</span>
+    </div>
+    <input type="file" id="pick" multiple hidden>
+    <div id="jobs"></div>
+    <details style="margin-top:12px">
+      <summary>Enviar a otro equipo que tenga la app abierta</summary>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="target" placeholder="IP del otro equipo, ej. 192.168.1.20:8080" inputmode="url">
+      </div>
+      <p style="margin-top:6px;font-size:.85rem">Si lo dejas vacío, los archivos se guardan en este equipo.</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Recibidos <span class="s" id="count"></span></h2>
+    <ul id="list"></ul>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+let known=null;
+
+function size(n){const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),3500)}
+
+async function load(){
+  let l;try{l=await (await fetch('/api/files')).json()}catch{return}
+  const fresh=known?l.filter(f=>!known.has(f.name)).map(f=>f.name):[];
+  if(fresh.length)toast('Recibido: '+fresh.join(', '));
+  known=new Set(l.map(f=>f.name));
+  $('#count').textContent=l.length?'('+l.length+')':'';
+  const ul=$('#list');ul.innerHTML='';
+  if(!l.length){ul.innerHTML='<li class="empty">Aún no hay archivos. Lo que envíes desde cualquier dispositivo aparece aquí.</li>';return}
+  for(const f of l){
+    const li=document.createElement('li');if(fresh.includes(f.name))li.className='new';
+    const n=document.createElement('div');n.className='n';
+    n.innerHTML='<div></div><div class="s"></div>';
+    n.children[0].textContent=f.name;n.children[1].textContent=size(f.size);
+    const a=document.createElement('a');a.className='btn';a.textContent='Descargar';
+    a.href='/files/'+encodeURIComponent(f.name);a.download=f.name;
+    const d=document.createElement('button');d.className='ghost del';d.textContent='Borrar';
+    d.onclick=async()=>{await fetch('/api/files/'+encodeURIComponent(f.name),{method:'DELETE'});load()};
+    li.append(n,a,d);ul.append(li);
+  }
+}
+
+function sendOne(file,base){
+  const job=document.createElement('div');job.className='job';
+  job.innerHTML='<div></div><div class="bar"><i></i></div>';
+  job.children[0].textContent=file.name;$('#jobs').append(job);
+  const bar=job.querySelector('i');
+  return new Promise(res=>{
+    const x=new XMLHttpRequest();
+    x.open('POST',base+'/upload');
+    x.upload.onprogress=e=>{if(e.lengthComputable)bar.style.width=(e.loaded/e.total*100)+'%'};
+    x.onload=()=>{if(x.status<300){bar.style.width='100%';toast('Enviado: '+file.name);setTimeout(()=>job.remove(),1500)}else fail()};
+    x.onerror=fail;
+    function fail(){job.classList.add('fail');job.children[0].textContent='No se pudo enviar '+file.name;setTimeout(()=>job.remove(),5000);res()}
+    x.onloadend=res;
+    const fd=new FormData();fd.append('file',file,file.name);x.send(fd);
+  });
+}
+async function sendAll(files){
+  let t=$('#target').value.trim();
+  if(t&&!/^https?:\/\//.test(t))t='http://'+t;
+  for(const f of files)await sendOne(f,t.replace(/\/$/,''));
+  load();
+}
+
+const drop=$('#drop'),pick=$('#pick');
+drop.onclick=()=>pick.click();
+drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick.click()}};
+pick.onchange=()=>{sendAll([...pick.files]);pick.value=''};
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>sendAll([...e.dataTransfer.files]));
+
+fetch('/api/info').then(r=>r.json()).then(i=>$('#url').textContent=i.url);
+load();setInterval(load,2000);
+</script>
+</body>
+</html>
