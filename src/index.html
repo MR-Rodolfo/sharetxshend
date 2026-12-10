@@ -5,141 +5,356 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShareTxShend</title>
 <style>
-:root{--bg:#eef3f2;--card:#fff;--ink:#12302f;--mute:#5d7776;--line:#d3e0de;--acc:#0b7a75;--acc-ink:#fff;--warn:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1716;--card:#15231f;--ink:#e4f1ef;--mute:#8fa9a6;--line:#244039;--acc:#3cc9bf;--acc-ink:#062321;--warn:#ff8a80}}
+:root{
+  --paper:#f3f5fc;--card:#ffffff;--ink:#0f1730;--mute:#5b6585;--line:#d8def0;
+  --blue:#2447f5;--blue-ink:#ffffff;--sun:#ffc933;--sun-ink:#1d1600;
+  --ok:#0b8a56;--bad:#d1303a;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#0a0f21;--card:#131a37;--ink:#eef1ff;--mute:#9aa4c7;--line:#252f57;
+        --blue:#5a77ff;--blue-ink:#0a0f21;--sun:#ffd451;--sun-ink:#1d1600;--ok:#4cd694;--bad:#ff7b84}
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:860px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:16px}
-h1{font-size:1.5rem;margin:0}
-h2{font-size:1.05rem;margin:0 0 10px}
-p{margin:0;color:var(--mute)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
-.qr{width:150px;height:150px;border-radius:10px;background:#fff;padding:4px}
-.url{display:inline-block;margin-top:8px;padding:6px 10px;border-radius:8px;background:var(--bg);font-family:ui-monospace,Consolas,monospace;font-size:.9rem;word-break:break-all}
-.drop{border:2px dashed var(--acc);border-radius:14px;padding:28px 16px;text-align:center;cursor:pointer;transition:background .15s}
-.drop.over{background:color-mix(in srgb,var(--acc) 14%,transparent)}
-.drop b{display:block;font-size:1.1rem}
-button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--acc);color:var(--acc-ink);cursor:pointer;text-decoration:none;display:inline-block}
-button.ghost,.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-button.del{color:var(--warn)}
-button:focus-visible,.btn:focus-visible,.drop:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input[type=text]{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.row input{flex:1;min-width:180px}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);
+  font:16px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  -webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;min-height:100dvh;padding:16px;display:flex;flex-direction:column;gap:14px}
+
+/* barra superior */
+.bar{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.brand{font-weight:800;letter-spacing:-.02em;font-size:1.15rem}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--card);
+  border:1px solid var(--line);font:600 .9rem ui-monospace,"Cascadia Mono",Consolas,monospace}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.link{background:none;border:0;padding:6px 4px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+
+/* inicio: dos botones grandes */
+.home{flex:1;display:grid;grid-template-rows:1fr 1fr;gap:14px;min-height:0}
+.tile{position:relative;overflow:hidden;border:0;border-radius:30px;text-align:left;padding:22px 24px;
+  display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-height:200px;
+  transition:transform .12s ease}
+.tile:active{transform:scale(.985)}
+.tile b{font-size:clamp(2.8rem,13vw,4.6rem);line-height:.95;font-weight:800;letter-spacing:-.04em}
+.tile span{font-size:1.02rem;opacity:.85;max-width:20ch}
+.tile svg{position:absolute;right:-18px;top:-18px;width:62%;max-width:300px;opacity:.95}
+.tile.send{background:var(--blue);color:var(--blue-ink)}
+.tile.recv{background:var(--sun);color:var(--sun-ink)}
+.tile svg path{fill:none;stroke:currentColor;stroke-width:13;stroke-linecap:round;stroke-linejoin:round;opacity:.28}
+
+/* pantallas internas */
+.back{display:flex;align-items:center;gap:6px;background:none;border:0;padding:6px 0;font-weight:600;color:var(--mute)}
+h1{margin:0;font-size:2.1rem;letter-spacing:-.035em;line-height:1.05}
+h2{margin:0 0 8px;font-size:1.05rem}
+p{margin:0}.mute{color:var(--mute)}.small{font-size:.88rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:12px;padding:11px 8px;font-weight:700;color:var(--mute)}
+.seg button[aria-selected=true]{background:var(--blue);color:var(--blue-ink)}
+input[type=text]{width:100%;font:600 1.25rem ui-monospace,"Cascadia Mono",Consolas,monospace;padding:12px 14px;border-radius:14px;
+  border:2px solid var(--line);background:var(--paper);color:var(--ink)}
+input[type=text]:focus{outline:none;border-color:var(--blue)}
+.status{margin-top:8px;font-weight:600;min-height:1.4em}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.pick{width:100%;border:2.5px dashed var(--blue);border-radius:24px;background:transparent;padding:30px 16px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;transition:background .15s}
+.pick b{font-size:1.35rem}.pick.over{background:color-mix(in srgb,var(--blue) 14%,transparent)}
+.btn{display:inline-block;border:0;border-radius:12px;padding:9px 15px;background:var(--blue);color:var(--blue-ink);
+  font-weight:700;text-decoration:none}
+.btn.sun{background:var(--sun);color:var(--sun-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.bad{color:var(--bad)}
+.big{font:800 2rem/1.1 ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:-.02em;word-break:break-all}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+li{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
 li:first-child{border-top:0}
-li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-li .s,.s{color:var(--mute);font-size:.85rem}
-li.new{animation:flash 2.5s}
-@keyframes flash{from{background:color-mix(in srgb,var(--acc) 25%,transparent)}to{background:transparent}}
-.bar{height:8px;border-radius:6px;background:var(--bg);overflow:hidden;margin-top:4px}
-.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
-.job{margin-top:10px;font-size:.9rem}
-.job.fail .bar i{background:var(--warn)}
-#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;transition:transform .25s;max-width:90vw;z-index:9}
+li .n{flex:1;min-width:0}
+li .n div:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+li.new{animation:flash 2.4s}
+@keyframes flash{from{background:color-mix(in srgb,var(--sun) 45%,transparent)}to{background:transparent}}
+.empty{display:block;padding:10px 0;color:var(--mute)}
+.job{margin-top:12px}
+.job .t{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.job .t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;width:0;background:var(--blue);transition:width .1s}
+.job.done .track i{background:var(--ok)}.job.fail .track i{background:var(--bad)}
+details summary{cursor:pointer;font-weight:600}
+details p{margin-top:8px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140px);background:var(--ink);color:var(--paper);
+  padding:12px 18px;border-radius:14px;max-width:92vw;transition:transform .25s;z-index:9;font-weight:600}
 #toast.show{transform:translate(-50%,0)}
-.empty{padding:14px 0;color:var(--mute)}
-@media (max-width:520px){.top{grid-template-columns:1fr}.qr{justify-self:center}}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<main>
-  <section class="card top">
-    <div>
-      <h1>ShareTxShend</h1>
-      <p>Escanea el código o escribe esta dirección en el navegador del otro dispositivo.</p>
-      <span class="url" id="url">…</span>
+<div class="wrap">
+
+  <!-- INICIO -->
+  <section id="s-home" class="home-wrap" style="display:contents">
+    <div class="bar">
+      <span class="brand">ShareTxShend</span>
+      <span style="display:flex;align-items:center;gap:6px">
+        <span class="chip" id="homechip"><i></i><span>…</span></span>
+        <button class="link" id="quit" hidden>Salir</button>
+      </span>
     </div>
-    <img class="qr" src="/qr.svg" alt="Código QR para abrir esta página">
+    <div class="home">
+      <button class="tile send" id="go-send">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 82 L82 18 M32 18 H82 V68"/></svg>
+        <b>Enviar</b><span id="send-hint">Manda archivos a otra PC o al celular</span>
+      </button>
+      <button class="tile recv" id="go-recv">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M82 18 L18 82 M18 32 V82 H68"/></svg>
+        <b>Recibir</b><span id="recv-hint">Mira lo que te mandaron</span>
+      </button>
+    </div>
   </section>
 
-  <section class="card">
-    <h2>Enviar archivos</h2>
-    <div class="drop" id="drop" tabindex="0" role="button">
-      <b>Toca para elegir archivos</b>
-      <span class="s">o arrástralos aquí</span>
+  <!-- ENVIAR -->
+  <section id="s-send" hidden style="display:none;flex-direction:column;gap:14px">
+    <button class="back" data-home>‹ Inicio</button>
+    <h1>Enviar</h1>
+
+    <div class="seg" role="tablist" id="seg" hidden>
+      <button role="tab" id="m-pc" aria-selected="true">A otra PC</button>
+      <button role="tab" id="m-cel" aria-selected="false">A un celular</button>
     </div>
-    <input type="file" id="pick" multiple hidden>
+
+    <div class="card" id="p-pc" hidden>
+      <h2>IP de la otra PC</h2>
+      <input type="text" id="ip" placeholder="192.168.1.20" inputmode="decimal" autocomplete="off" spellcheck="false">
+      <div class="status" id="ipstatus"></div>
+      <p class="small mute">La otra PC debe tener ShareTxShend abierto, en la misma red WiFi o cable. Esa IP aparece en su pantalla de Recibir.</p>
+    </div>
+
+    <div class="card" id="p-cel" hidden>
+      <h2>En el celular</h2>
+      <p class="small mute">Escribe esta dirección en el navegador del celular (misma WiFi) y toca <b>Recibir</b>:</p>
+      <div class="big" id="cel-addr" style="margin-top:8px">…</div>
+    </div>
+
+    <button class="pick" id="pick">
+      <b id="pick-t">Elegir archivos</b>
+      <span class="mute small" id="pick-s">o suéltalos aquí</span>
+    </button>
+    <input type="file" id="file" multiple hidden>
     <div id="jobs"></div>
-    <details style="margin-top:12px">
-      <summary>Enviar a otro equipo que tenga la app abierta</summary>
-      <div class="row" style="margin-top:8px">
-        <input type="text" id="target" placeholder="IP del otro equipo, ej. 192.168.1.20:8080" inputmode="url">
-      </div>
-      <p style="margin-top:6px;font-size:.85rem">Si lo dejas vacío, los archivos se guardan en este equipo.</p>
+
+    <div class="card" id="shared" hidden>
+      <h2>Disponible para el celular</h2>
+      <ul id="shared-list"></ul>
+    </div>
+  </section>
+
+  <!-- RECIBIR -->
+  <section id="s-recv" hidden style="display:none;flex-direction:column;gap:14px">
+    <button class="back" data-home>‹ Inicio</button>
+    <h1>Recibir</h1>
+
+    <div class="card" id="r-addr" hidden>
+      <h2>Tu dirección</h2>
+      <div class="big" id="my-addr">…</div>
+      <p class="small mute" style="margin-top:8px">Otra PC: escribe esta IP en <b>Enviar → A otra PC</b>.<br>Celular: escribe esta dirección en su navegador y toca <b>Enviar</b>.</p>
+      <div id="more-ips" class="small mute" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2 id="r-title">Recibidos <span class="mute small" id="r-count"></span></h2>
+      <ul id="r-list"></ul>
+      <div style="margin-top:10px" id="r-actions" hidden><button class="btn ghost" id="folder">Abrir carpeta</button></div>
+    </div>
+
+    <details class="card" id="fw" hidden>
+      <summary>¿El celular o la otra PC no se conecta?</summary>
+      <p class="small mute">Casi siempre es el Firewall de Windows. Este botón le da permiso a ShareTxShend (Windows te pedirá confirmar).</p>
+      <p style="margin-top:10px"><button class="btn" id="fwbtn">Permitir conexiones</button></p>
     </details>
   </section>
 
-  <section class="card">
-    <h2>Recibidos <span class="s" id="count"></span></h2>
-    <ul id="list"></ul>
-  </section>
-</main>
+</div>
 <div id="toast" role="status"></div>
+
 <script>
 const $=s=>document.querySelector(s);
-let known=null;
+const info={ips:[],port:80,local:false};
+let mode='pc',screen='home',knownIn=null;
 
-function size(n){const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),3500)}
+const addr=ip=>info.port===80?ip:ip+':'+info.port;
+const store={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const size=n=>{const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),4200)}
+async function post(u){try{const r=await fetch(u,{method:'POST'});return r.ok}catch{return false}}
 
-async function load(){
-  let l;try{l=await (await fetch('/api/files')).json()}catch{return}
-  const fresh=known?l.filter(f=>!known.has(f.name)).map(f=>f.name):[];
-  if(fresh.length)toast('Recibido: '+fresh.join(', '));
-  known=new Set(l.map(f=>f.name));
-  $('#count').textContent=l.length?'('+l.length+')':'';
-  const ul=$('#list');ul.innerHTML='';
-  if(!l.length){ul.innerHTML='<li class="empty">Aún no hay archivos. Lo que envíes desde cualquier dispositivo aparece aquí.</li>';return}
-  for(const f of l){
+/* navegación */
+function show(name){
+  screen=name;
+  for(const id of ['home','send','recv']){
+    const el=$('#s-'+id);const on=id===name;
+    el.hidden=!on;
+    el.style.display=on?(id==='home'?'contents':'flex'):'none';
+  }
+  if(location.hash!=='#'+name&&!(name==='home'&&!location.hash))history.replaceState(null,'',name==='home'?location.pathname:'#'+name);
+  tick();
+}
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>show('home'));
+$('#go-send').onclick=()=>show('send');
+$('#go-recv').onclick=()=>show('recv');
+addEventListener('popstate',()=>show(location.hash.slice(1)||'home'));
+
+/* modo de envío (solo en la PC) */
+function setMode(m){
+  mode=m;
+  $('#m-pc').setAttribute('aria-selected',m==='pc');
+  $('#m-cel').setAttribute('aria-selected',m==='cel');
+  $('#p-pc').hidden=m!=='pc';$('#p-cel').hidden=m!=='cel';
+  $('#shared').hidden=m!=='cel';
+  tick();
+}
+$('#m-pc').onclick=()=>setMode('pc');
+$('#m-cel').onclick=()=>setMode('cel');
+
+/* encontrar a la otra PC */
+async function resolveTarget(raw){
+  const t=raw.trim().replace(/^https?:\/\//i,'').replace(/\/.*$/,'');
+  if(!t)return null;
+  const tries=/:\d+$/.test(t)?[t]:[t,t+':8080'];
+  for(const x of tries){
+    try{
+      const r=await fetch('http://'+x+'/api/info',{signal:AbortSignal.timeout(2500)});
+      if(r.ok){const j=await r.json();if(j&&j.ips)return 'http://'+x}
+    }catch{}
+  }
+  return null;
+}
+function setStatus(t,c){const s=$('#ipstatus');s.textContent=t;s.className='status '+(c||'')}
+let chk;
+$('#ip').addEventListener('input',()=>{
+  clearTimeout(chk);const v=$('#ip').value;
+  if(!v.trim()){setStatus('');return}
+  setStatus('Buscando…');
+  chk=setTimeout(async()=>{
+    const b=await resolveTarget(v);
+    if($('#ip').value!==v)return;
+    b?setStatus('Conectado','ok'):setStatus('Sin respuesta. Revisa la IP y que la otra PC tenga la app abierta.','bad');
+  },600);
+});
+
+/* enviar */
+function newJob(name){
+  const j=document.createElement('div');j.className='job';
+  j.innerHTML='<div class="t"><span></span><span>0%</span></div><div class="track"><i></i></div>';
+  j.querySelector('span').textContent=name;$('#jobs').prepend(j);return j;
+}
+function upload(file,base,box){
+  const job=newJob(file.name),bar=job.querySelector('i'),pct=job.querySelectorAll('span')[1];
+  return new Promise(res=>{
+    const x=new XMLHttpRequest();
+    x.open('POST',base+'/upload?box='+box+'&name='+encodeURIComponent(file.name));
+    x.setRequestHeader('Content-Type','text/plain');
+    x.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded/e.total*100);bar.style.width=p+'%';pct.textContent=p+'%'}};
+    const fail=()=>{job.classList.add('fail');pct.textContent='Falló';toast('No se pudo enviar '+file.name);res(false)};
+    x.onload=()=>{if(x.status<300){bar.style.width='100%';pct.textContent='Enviado';job.classList.add('done');res(true)}else fail()};
+    x.onerror=fail;x.send(file);
+  });
+}
+async function sendFiles(files){
+  if(!files.length)return;
+  let base='',box='inbox';
+  if(info.local&&mode==='pc'){
+    const v=$('#ip').value;
+    if(!v.trim()){toast('Escribe la IP de la otra PC.');$('#ip').focus();return}
+    setStatus('Buscando…');
+    base=await resolveTarget(v);
+    if(!base){setStatus('Sin respuesta. Revisa la IP y que la otra PC tenga la app abierta.','bad');toast('No hay respuesta de '+v.trim());return}
+    setStatus('Conectado','ok');store.set('ip',v.trim());
+  }else if(info.local){box='outbox'}
+  let ok=0;
+  for(const f of files)if(await upload(f,base,box))ok++;
+  if(ok)toast(ok===1?'Enviado':ok+' archivos enviados');
+  tick();
+}
+const pick=$('#pick'),file=$('#file');
+pick.onclick=()=>file.click();
+file.onchange=()=>{sendFiles([...file.files]);file.value=''};
+['dragenter','dragover'].forEach(e=>pick.addEventListener(e,ev=>{ev.preventDefault();pick.classList.add('over')}));
+['dragleave','drop'].forEach(e=>pick.addEventListener(e,ev=>{ev.preventDefault();pick.classList.remove('over')}));
+pick.addEventListener('drop',ev=>sendFiles([...ev.dataTransfer.files]));
+
+/* listas */
+function fmtDate(s){return s?new Date(s*1000).toLocaleString([], {dateStyle:'short',timeStyle:'short'}):''}
+function fillList(ul,items,box,kind,fresh=[]){
+  ul.innerHTML='';
+  if(!items.length){
+    const li=document.createElement('li');li.innerHTML='<span class="empty"></span>';
+    li.firstChild.textContent=kind==='shared'?'Nada compartido todavía. Elige archivos arriba.':
+      info.local?'Todavía no te mandaron nada.':'La PC todavía no te envió nada. En la PC: Enviar → A un celular.';
+    ul.append(li);return;
+  }
+  for(const f of items){
     const li=document.createElement('li');if(fresh.includes(f.name))li.className='new';
-    const n=document.createElement('div');n.className='n';
-    n.innerHTML='<div></div><div class="s"></div>';
-    n.children[0].textContent=f.name;n.children[1].textContent=size(f.size);
-    const a=document.createElement('a');a.className='btn';a.textContent='Descargar';
-    a.href='/files/'+encodeURIComponent(f.name);a.download=f.name;
-    const d=document.createElement('button');d.className='ghost del';d.textContent='Borrar';
-    d.onclick=async()=>{await fetch('/api/files/'+encodeURIComponent(f.name),{method:'DELETE'});load()};
-    li.append(n,a,d);ul.append(li);
+    const n=document.createElement('div');n.className='n';n.innerHTML='<div></div><div class="small mute"></div>';
+    n.children[0].textContent=f.name;n.children[1].textContent=size(f.size)+' · '+fmtDate(f.modified);
+    li.append(n);
+    const enc=encodeURIComponent(f.name);
+    if(!info.local){
+      const a=document.createElement('a');a.className='btn sun';a.textContent='Recibir';
+      a.href='/files/outbox/'+enc;a.download=f.name;li.append(a);
+    }else{
+      if(kind==='inbox'){const o=document.createElement('button');o.className='btn';o.textContent='Abrir';
+        o.onclick=()=>post('/api/open?box=inbox&name='+enc);li.append(o)}
+      const d=document.createElement('button');d.className='btn ghost bad';d.textContent=kind==='shared'?'Quitar':'Borrar';
+      d.onclick=async()=>{await fetch('/api/files/'+box+'/'+enc,{method:'DELETE'});tick()};li.append(d);
+    }
+    ul.append(li);
+  }
+}
+async function getList(box){try{const r=await fetch('/api/files?box='+box);return r.ok?await r.json():[]}catch{return null}}
+
+async function tick(){
+  if(info.local){
+    const l=await getList('inbox');
+    if(l){
+      const fresh=knownIn?l.filter(f=>!knownIn.has(f.name)).map(f=>f.name):[];
+      knownIn=new Set(l.map(f=>f.name));
+      if(fresh.length)toast('Recibido: '+fresh.join(', '));
+      if(screen==='recv'){$('#r-count').textContent=l.length?'('+l.length+')':'';fillList($('#r-list'),l,'inbox','inbox',fresh)}
+    }
+    if(screen==='send'&&mode==='cel'){const o=await getList('outbox');if(o)fillList($('#shared-list'),o,'outbox','shared')}
+  }else if(screen==='recv'){
+    const o=await getList('outbox');
+    if(o){$('#r-count').textContent=o.length?'('+o.length+')':'';fillList($('#r-list'),o,'outbox','outbox')}
   }
 }
 
-function sendOne(file,base){
-  const job=document.createElement('div');job.className='job';
-  job.innerHTML='<div></div><div class="bar"><i></i></div>';
-  job.children[0].textContent=file.name;$('#jobs').append(job);
-  const bar=job.querySelector('i');
-  return new Promise(res=>{
-    const x=new XMLHttpRequest();
-    x.open('POST',base+'/upload');
-    x.upload.onprogress=e=>{if(e.lengthComputable)bar.style.width=(e.loaded/e.total*100)+'%'};
-    x.onload=()=>{if(x.status<300){bar.style.width='100%';toast('Enviado: '+file.name);setTimeout(()=>job.remove(),1500)}else fail()};
-    x.onerror=fail;
-    function fail(){job.classList.add('fail');job.children[0].textContent='No se pudo enviar '+file.name;setTimeout(()=>job.remove(),5000);res()}
-    x.onloadend=res;
-    const fd=new FormData();fd.append('file',file,file.name);x.send(fd);
-  });
-}
-async function sendAll(files){
-  let t=$('#target').value.trim();
-  if(t&&!/^https?:\/\//.test(t))t='http://'+t;
-  for(const f of files)await sendOne(f,t.replace(/\/$/,''));
-  load();
-}
-
-const drop=$('#drop'),pick=$('#pick');
-drop.onclick=()=>pick.click();
-drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick.click()}};
-pick.onchange=()=>{sendAll([...pick.files]);pick.value=''};
-['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
-['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
-drop.addEventListener('drop',e=>sendAll([...e.dataTransfer.files]));
-
-fetch('/api/info').then(r=>r.json()).then(i=>$('#url').textContent=i.url);
-load();setInterval(load,2000);
+/* arranque */
+(async function init(){
+  try{Object.assign(info,await (await fetch('/api/info')).json())}catch{}
+  const main=info.ips[0]||'(sin red)';
+  document.querySelector('#homechip span').textContent=addr(main);
+  if(info.local){
+    $('#seg').hidden=false;$('#r-addr').hidden=false;$('#fw').hidden=false;$('#r-actions').hidden=false;$('#quit').hidden=false;
+    $('#my-addr').textContent=addr(main);
+    $('#cel-addr').textContent=addr(main);
+    $('#more-ips').textContent=info.ips.length>1?'Otras direcciones de esta PC: '+info.ips.slice(1).map(addr).join(' · '):'';
+    $('#ip').value=store.get('ip');
+    setMode('pc');
+  }else{
+    $('#pick-t').textContent='Toca para elegir archivos';$('#pick-s').textContent='Se guardan en la PC';
+    $('#send-hint').textContent='Manda archivos a la PC';
+    $('#recv-hint').textContent='Trae lo que la PC te envió';
+    $('#r-title').firstChild.textContent='Enviado por la PC ';
+    document.querySelector('.chip i').style.background='var(--ok)';
+  }
+  show(['send','recv'].includes(location.hash.slice(1))?location.hash.slice(1):'home');
+  setInterval(tick,2000);
+})();
+$('#folder').onclick=()=>post('/api/folder?box=inbox');
+$('#fwbtn').onclick=async()=>toast(await post('/api/firewall')?'Acepta el aviso de Windows (Sí) y prueba de nuevo en el celular.':'No se pudo abrir el aviso de Windows.');
+$('#quit').onclick=()=>{post('/api/quit');document.body.innerHTML='<p style="padding:40px;font:600 1.2rem system-ui">ShareTxShend se cerró.</p>'};
 </script>
 </body>
 </html>
